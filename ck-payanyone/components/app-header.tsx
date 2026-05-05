@@ -1,14 +1,19 @@
 'use client'
 import { useRouter } from 'next/navigation'
+import { NotificationBell } from '@/components/notification-bell'
 
 interface AppHeaderProps {
   title: string
   showBack?: boolean
+  /** Custom right-side content. Replaces the default NotificationBell when provided. */
+  right?: React.ReactNode
+  /** @deprecated use `right` instead */
   rightAction?: React.ReactNode
 }
 
-export function AppHeader({ title, showBack, rightAction }: AppHeaderProps) {
+export function AppHeader({ title, showBack, right, rightAction }: AppHeaderProps) {
   const router = useRouter()
+  const rightSlot = right ?? rightAction ?? <NotificationBell />
   return (
     <header style={{
       position: 'sticky', top: 0, zIndex: 40,
@@ -26,7 +31,7 @@ export function AppHeader({ title, showBack, rightAction }: AppHeaderProps) {
         )}
         <h1 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>{title}</h1>
       </div>
-      {rightAction && <div>{rightAction}</div>}
+      <div>{rightSlot}</div>
     </header>
   )
 }
