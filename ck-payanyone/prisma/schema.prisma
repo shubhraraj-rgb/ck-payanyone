@@ -234,3 +234,11 @@ model Dispute {
   reporter    User        @relation(fields: [reporterId], references: [id])
   transaction Transaction @relation(fields: [txnId], references: [id])
 }
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
