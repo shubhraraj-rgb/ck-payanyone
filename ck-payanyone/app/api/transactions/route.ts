@@ -5,10 +5,13 @@ import { getTransactionByIdempotencyKey, findRecentDuplicate } from '@/lib/db/tr
 import { getWeeklySentAmount } from '@/lib/db/balances'
 import { prisma } from '@/lib/prisma'
 import { PaymentSimulator } from '@/lib/payment-simulator'
+import { consumeAchOverride, ACH_R_CODE_MESSAGES } from '@/lib/ach-overrides'
 import { randomUUID } from 'crypto'
 
 const WEEKLY_LIMIT_UNVERIFIED = 29999   // $299.99 in cents
 const WEEKLY_LIMIT_VERIFIED   = 499900  // $4,999.00 in cents
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export async function POST(req: Request) {
   const session = await auth()
@@ -49,18 +52,33 @@ export async function POST(req: Request) {
     invitePhone = e164
   }
 
-  if (receiverId === userId) return NextResponse.json({ error: 'Cannot send to yourself' }, { status: 400 })
+  if (receiverId === userId) {
+    return NextResponse.json(
+      { code: 'SELF_SEND', message: 'You cannot send money to yourself.' },
+      { status: 400 }
+    )
+  }
 
-  // Weekly limit check
+  // Sender checks: restricted + weekly limit
   const sender = await prisma.user.findUnique({ where: { id: userId }, select: { kycTier: true, isRestricted: true } })
-  if (sender?.isRestricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 })
+  if (sender?.isRestricted) {
+    return NextResponse.json(
+      { code: 'ACCOUNT_RESTRICTED', message: 'Your account is restricted. Contact support.', supportUrl: '/support' },
+      { status: 403 }
+    )
+  }
 
   const weeklyLimit = sender?.kycTier === 'VERIFIED' ? WEEKLY_LIMIT_VERIFIED : WEEKLY_LIMIT_UNVERIFIED
   const weeklySentCents = (await getWeeklySentAmount(userId)) * 100
   if (weeklySentCents + amountCents > weeklyLimit) {
-    const remaining = Math.max(0, weeklyLimit - weeklySentCents)
+    // Fetch weeklyResetAt from balance to compute reset day
+    const balanceRecord = await prisma.balance.findUnique({ where: { userId }, select: { weeklyResetAt: true } })
+    const resetDate = balanceRecord?.weeklyResetAt
+      ? new Date(balanceRecord.weeklyResetAt.getTime() + 7 * 24 * 60 * 60 * 1000)
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    const resetDay = WEEKDAY_NAMES[resetDate.getDay()]
     return NextResponse.json(
-      { error: `Weekly limit exceeded. Remaining: $${(remaining / 100).toFixed(2)}` },
+      { code: 'WEEKLY_LIMIT_REACHED', message: "You've reached your weekly send limit.", resetDay },
       { status: 422 }
     )
   }
@@ -75,12 +93,30 @@ export async function POST(req: Request) {
   if (fundingSource === 'CK_BALANCE') {
     const bal = await prisma.balance.findUnique({ where: { userId }, select: { ckBalance: true } })
     if (Number(bal?.ckBalance ?? 0) < amountCents / 100) {
-      return NextResponse.json({ error: 'Insufficient CK Balance' }, { status: 422 })
+      return NextResponse.json(
+        { code: 'INSUFFICIENT_BALANCE', message: 'Not enough balance.', fundingOptions: ['ADD_MONEY', 'LINK_BANK'] },
+        { status: 402 }
+      )
     }
   } else if (fundingSource === 'CK_MONEY') {
     const bal = await prisma.balance.findUnique({ where: { userId }, select: { ckMoneyBalance: true } })
     if (Number(bal?.ckMoneyBalance ?? 0) < amountCents / 100) {
-      return NextResponse.json({ error: 'Insufficient CK Money balance' }, { status: 422 })
+      return NextResponse.json(
+        { code: 'INSUFFICIENT_BALANCE', message: 'Not enough balance.', fundingOptions: ['ADD_MONEY', 'LINK_BANK'] },
+        { status: 402 }
+      )
+    }
+  }
+
+  // ACH R-code injection check (UC-53)
+  if (fundingSource === 'BANK') {
+    const rCode = consumeAchOverride(userId)
+    if (rCode) {
+      const message = ACH_R_CODE_MESSAGES[rCode] ?? `ACH return code ${rCode}.`
+      return NextResponse.json(
+        { code: 'ACH_RETURN', rCode, message },
+        { status: 422 }
+      )
     }
   }
 
