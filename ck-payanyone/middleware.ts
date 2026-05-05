@@ -7,7 +7,8 @@ export default auth((req) => {
     req.nextUrl.pathname.startsWith('/signup') ||
     req.nextUrl.pathname.startsWith('/forgot-password')
   const isPublicPage = req.nextUrl.pathname === '/' ||
-    req.nextUrl.pathname.startsWith('/pay/')
+    req.nextUrl.pathname.startsWith('/pay/') ||
+    req.nextUrl.pathname.startsWith('/claim')
 
   if (!isAuthenticated && !isAuthPage && !isPublicPage) {
     return NextResponse.redirect(new URL('/login', req.url))
