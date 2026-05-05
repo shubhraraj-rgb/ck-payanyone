@@ -122,6 +122,8 @@ model Transaction {
   type           TransactionType     @default(SEND)
   invitePhone    String?
   inviteEmail    String?
+  inviteToken    String?             @unique
+  claimedAt      DateTime?
   initiatedAt    DateTime            @default(now())
   processedAt    DateTime?
   settledAt      DateTime?
