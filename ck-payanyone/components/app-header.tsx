@@ -1,0 +1,32 @@
+'use client'
+import { useRouter } from 'next/navigation'
+
+interface AppHeaderProps {
+  title: string
+  showBack?: boolean
+  rightAction?: React.ReactNode
+}
+
+export function AppHeader({ title, showBack, rightAction }: AppHeaderProps) {
+  const router = useRouter()
+  return (
+    <header style={{
+      position: 'sticky', top: 0, zIndex: 40,
+      backgroundColor: 'var(--ck-navy)', color: '#fff',
+      padding: '14px 20px',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      minHeight: '56px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {showBack && (
+          <button onClick={() => router.back()} style={{
+            background: 'none', border: 'none', color: '#fff',
+            fontSize: '20px', cursor: 'pointer', padding: '0 4px',
+          }}>←</button>
+        )}
+        <h1 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>{title}</h1>
+      </div>
+      {rightAction && <div>{rightAction}</div>}
+    </header>
+  )
+}
