@@ -22,6 +22,9 @@ export async function PATCH(req: NextRequest) {
   const update: Record<string, unknown> = {}
   if (raw.kycTier !== undefined) update.kycTier = raw.kycTier
   if (raw.isRestricted !== undefined) update.isRestricted = raw.isRestricted
+  if (raw.reKycRequiredAt !== undefined) {
+    update.reKycRequiredAt = raw.reKycRequiredAt ? new Date(raw.reKycRequiredAt) : null
+  }
 
   const user = await updateUserAdmin(userId, update)
   return NextResponse.json({ user })

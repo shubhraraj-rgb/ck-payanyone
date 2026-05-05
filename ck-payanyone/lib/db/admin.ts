@@ -27,6 +27,7 @@ export async function updateUserAdmin(
   data: {
     kycTier?: string
     isRestricted?: boolean
+    reKycRequiredAt?: Date | null
   },
 ) {
   return prisma.user.update({ where: { id: userId }, data })

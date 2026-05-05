@@ -153,6 +153,59 @@ describe('send route edge cases', () => {
     expect(json.message).toBe('Insufficient funds in your linked bank account.')
   })
 
+  describe('UC-51: re-KYC grace period', () => {
+    it('allows sends within grace period but returns reKycWarning', async () => {
+      const { auth } = await import('@/lib/auth')
+      vi.mocked(auth).mockResolvedValueOnce({ user: { id: 'user-a' } } as any)
+
+      const { prisma } = await import('@/lib/prisma')
+      // Recipient lookup
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id: 'user-b' } as any)
+      // Sender lookup — within grace period (10 days from now)
+      const gracePeriodEnd = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000)
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        kycTier: 'VERIFIED',
+        isRestricted: false,
+        reKycRequiredAt: gracePeriodEnd,
+      } as any)
+      // Balance check
+      vi.mocked(prisma.balance.findUnique).mockResolvedValueOnce({ ckBalance: 999.99 } as any)
+      // $transaction mock
+      vi.mocked(prisma.$transaction).mockImplementationOnce(async (fn: any) =>
+        fn({
+          balance: { update: vi.fn().mockResolvedValue({}) },
+          transaction: { create: vi.fn().mockResolvedValue({ id: 'txn-grace', amount: 10, status: 'CREATED' }) },
+        })
+      )
+
+      const res = await POST(makeReq({ ...baseBody }))
+      expect(res.status).toBe(201)
+      const json = await res.json()
+      expect(json.reKycWarning).toBe(true)
+    })
+
+    it('blocks sends when grace period has elapsed', async () => {
+      const { auth } = await import('@/lib/auth')
+      vi.mocked(auth).mockResolvedValueOnce({ user: { id: 'user-a' } } as any)
+
+      const { prisma } = await import('@/lib/prisma')
+      // Recipient lookup
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id: 'user-b' } as any)
+      // Sender lookup — past deadline (1 day ago)
+      const pastDeadline = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000)
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        kycTier: 'VERIFIED',
+        isRestricted: false,
+        reKycRequiredAt: pastDeadline,
+      } as any)
+
+      const res = await POST(makeReq({ ...baseBody }))
+      expect(res.status).toBe(403)
+      const json = await res.json()
+      expect(json.code).toBe('REKYC_REQUIRED')
+    })
+  })
+
   it('ACH override is consumed — second request with BANK succeeds (override cleared)', async () => {
     // No override set — should not block
 

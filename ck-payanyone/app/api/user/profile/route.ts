@@ -25,6 +25,7 @@ export async function GET() {
 
 const patchSchema = z.object({
   displayName: z.string().min(1).max(100).optional(),
+  reKycRequiredAt: z.string().nullable().optional(),
 })
 
 export async function PATCH(req: Request) {
@@ -34,9 +35,16 @@ export async function PATCH(req: Request) {
   const parsed = patchSchema.safeParse(await req.json())
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 })
 
+  const { displayName, reKycRequiredAt } = parsed.data
+  const updateData: Record<string, unknown> = {}
+  if (displayName !== undefined) updateData.displayName = displayName
+  if (reKycRequiredAt !== undefined) {
+    updateData.reKycRequiredAt = reKycRequiredAt ? new Date(reKycRequiredAt) : null
+  }
+
   const updated = await prisma.user.update({
     where: { id: session.user.id },
-    data: parsed.data,
+    data: updateData,
     select: { id: true, displayName: true, handle: true, email: true },
   })
 

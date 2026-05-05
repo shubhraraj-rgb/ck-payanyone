@@ -75,6 +75,7 @@ model User {
   ckInvestEnrolled   Boolean            @default(false)
   defaultReceiveDest ReceiveDestination @default(CK_BALANCE)
   isRestricted       Boolean            @default(false)
+  reKycRequiredAt    DateTime?
   emailVerified      Boolean            @default(false)
   handleChangedAt    DateTime?
   createdAt          DateTime           @default(now())

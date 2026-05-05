@@ -8,6 +8,7 @@ import { BalanceCard } from '@/components/balance-card'
 import { ActionRow } from '@/components/action-row'
 import { RecentActivityPreview } from '@/components/recent-activity-preview'
 import { InlineBanner } from '@/components/inline-banner'
+import { ReKycBanner } from '@/components/rekyc-banner'
 import { HomeHandlePrompt } from '@/components/home-handle-prompt'
 import { TransactionStatus } from '@prisma/client'
 
@@ -54,6 +55,10 @@ export default async function HomePage() {
           type="warning"
           message="Verify your identity to send up to $4,999/week"
         />
+      )}
+
+      {user.reKycRequiredAt && (
+        <ReKycBanner deadlineDate={user.reKycRequiredAt} />
       )}
 
       <BalanceCard

@@ -60,12 +60,28 @@ export async function POST(req: Request) {
   }
 
   // Sender checks: restricted + weekly limit
-  const sender = await prisma.user.findUnique({ where: { id: userId }, select: { kycTier: true, isRestricted: true } })
+  const sender = await prisma.user.findUnique({ where: { id: userId }, select: { kycTier: true, isRestricted: true, reKycRequiredAt: true } })
   if (sender?.isRestricted) {
     return NextResponse.json(
       { code: 'ACCOUNT_RESTRICTED', message: 'Your account is restricted. Contact support.', supportUrl: '/support' },
       { status: 403 }
     )
+  }
+
+  // UC-51: re-KYC grace period
+  if (sender?.reKycRequiredAt) {
+    const deadline = new Date(sender.reKycRequiredAt)
+    const now = new Date()
+    if (now > deadline) {
+      return NextResponse.json(
+        {
+          code: 'REKYC_REQUIRED',
+          message: 'Your identity verification has expired. Please re-verify to continue sending money.',
+          redirectTo: '/rekyc',
+        },
+        { status: 403 },
+      )
+    }
   }
 
   const weeklyLimit = sender?.kycTier === 'VERIFIED' ? WEEKLY_LIMIT_VERIFIED : WEEKLY_LIMIT_UNVERIFIED
@@ -165,7 +181,11 @@ export async function POST(req: Request) {
     PaymentSimulator.dispatch(txnId, 'BANK').catch(console.error)
   }
 
-  return NextResponse.json({ transaction }, { status: 201 })
+  const reKycWarning = sender?.reKycRequiredAt && new Date(sender.reKycRequiredAt) > new Date()
+  return NextResponse.json(
+    { transaction, ...(reKycWarning ? { reKycWarning: true } : {}) },
+    { status: 201 },
+  )
 }
 
 export async function GET(req: Request) {
