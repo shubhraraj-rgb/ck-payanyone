@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { SessionProvider } from 'next-auth/react'
+import { auth } from '@/lib/auth'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -6,10 +8,13 @@ export const metadata: Metadata = {
   description: 'Credit Karma P2P Payments',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth()
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SessionProvider session={session}>{children}</SessionProvider>
+      </body>
     </html>
   )
 }
