@@ -47,14 +47,6 @@ enum ReceiveDestination {
   LINKED_CARD
 }
 
-enum RequestStatus {
-  PENDING
-  FULFILLED
-  DECLINED
-  EXPIRED
-  CANCELLED
-}
-
 enum DisputeType {
   UNAUTHORIZED
   REFUND_REQUEST
@@ -69,131 +61,134 @@ enum DisputeStatus {
 }
 
 model User {
-  id                   String    @id @default(cuid())
-  email                String    @unique
-  passwordHash         String
-  displayName          String
-  handle               String?   @unique
-  legalName            String?
-  dob                  DateTime?
-  ssnLast4             String?
-  kycStatus            KycStatus @default(NONE)
-  kycTier              KycTier   @default(UNVERIFIED)
-  ckMoneyEnrolled      Boolean   @default(false)
-  ckInvestEnrolled     Boolean   @default(false)
-  defaultReceiveDest   ReceiveDestination @default(CK_BALANCE)
-  isRestricted         Boolean   @default(false)
-  emailVerified        Boolean   @default(false)
-  handleChangedAt      DateTime?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
+  id                 String             @id @default(cuid())
+  email              String             @unique
+  passwordHash       String
+  displayName        String
+  handle             String?            @unique
+  legalName          String?
+  dob                DateTime?
+  ssnLast4           String?
+  kycStatus          KycStatus          @default(NONE)
+  kycTier            KycTier            @default(UNVERIFIED)
+  ckMoneyEnrolled    Boolean            @default(false)
+  ckInvestEnrolled   Boolean            @default(false)
+  defaultReceiveDest ReceiveDestination @default(CK_BALANCE)
+  isRestricted       Boolean            @default(false)
+  emailVerified      Boolean            @default(false)
+  handleChangedAt    DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   balance              Balance?
   fundingSources       FundingSource[]
   cryptoHoldings       CryptoHolding[]
-  sentTransactions     Transaction[] @relation("Sender")
-  receivedTransactions Transaction[] @relation("Receiver")
-  sentRequests         MoneyRequest[] @relation("Requester")
-  receivedRequests     MoneyRequest[] @relation("Requestee")
-  blockedUsers         BlockedUser[] @relation("Blocker")
-  blockedBy            BlockedUser[] @relation("Blocked")
+  sentTransactions     Transaction[]   @relation("Sender")
+  receivedTransactions Transaction[]   @relation("Receiver")
+  requestsMade         MoneyRequest[]  @relation("RequestsMade")
+  requestsReceived     MoneyRequest[]  @relation("RequestsReceived")
+  blockedUsers         BlockedUser[]   @relation("Blocker")
+  blockedBy            BlockedUser[]   @relation("Blocked")
   devices              Device[]
   notifications        Notification[]
   disputes             Dispute[]
 }
 
 model Balance {
-  id                   String   @id @default(cuid())
-  userId               String   @unique
-  ckBalance            Decimal  @default(0) @db.Decimal(12,2)
-  ckMoneyBalance       Decimal  @default(0) @db.Decimal(12,2)
-  ckInvestFiatBalance  Decimal  @default(0) @db.Decimal(12,2)
-  ckInvestCryptoValue  Decimal  @default(0) @db.Decimal(12,2)
-  weeklySent           Decimal  @default(0) @db.Decimal(12,2)
-  weeklyResetAt        DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  ckBalance           Decimal  @default(0) @db.Decimal(12, 2)
+  ckMoneyBalance      Decimal  @default(0) @db.Decimal(12, 2)
+  ckInvestFiatBalance Decimal  @default(0) @db.Decimal(12, 2)
+  ckInvestCryptoValue Decimal  @default(0) @db.Decimal(12, 2)
+  weeklySent          Decimal  @default(0) @db.Decimal(12, 2)
+  weeklyResetAt       DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  user                 User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 model Transaction {
-  id               String            @id @default(cuid())
-  idempotencyKey   String            @unique
-  senderId         String?
-  receiverId       String?
-  amount           Decimal           @db.Decimal(12,2)
-  note             String?
-  status           TransactionStatus @default(CREATED)
-  fundingSource    FundingSourceType?
-  receiveDest      ReceiveDestination?
-  feeAmount        Decimal?          @db.Decimal(12,2)
-  type             TransactionType   @default(SEND)
-  invitePhone      String?
-  inviteEmail      String?
-  initiatedAt      DateTime          @default(now())
-  processedAt      DateTime?
-  settledAt        DateTime?
-  expiresAt        DateTime?
-  cancelledAt      DateTime?
-  failureReason    String?
-  achReturnCode    String?
+  id             String              @id @default(cuid())
+  idempotencyKey String              @unique
+  senderId       String?
+  receiverId     String?
+  amount         Decimal             @db.Decimal(12, 2)
+  note           String?
+  status         TransactionStatus   @default(CREATED)
+  fundingSource  FundingSourceType?
+  receiveDest    ReceiveDestination?
+  feeAmount      Decimal?            @db.Decimal(12, 2)
+  type           TransactionType     @default(SEND)
+  invitePhone    String?
+  inviteEmail    String?
+  initiatedAt    DateTime            @default(now())
+  processedAt    DateTime?
+  settledAt      DateTime?
+  expiresAt      DateTime?
+  cancelledAt    DateTime?
+  failureReason  String?
+  achReturnCode  String?
 
-  sender           User?             @relation("Sender", fields: [senderId], references: [id])
-  receiver         User?             @relation("Receiver", fields: [receiverId], references: [id])
-  fulfilledRequest MoneyRequest?
-  disputes         Dispute[]
+  sender   User?     @relation("Sender", fields: [senderId], references: [id])
+  receiver User?     @relation("Receiver", fields: [receiverId], references: [id])
+  disputes Dispute[]
 }
 
 model MoneyRequest {
-  id               String        @id @default(cuid())
-  requesterId      String
-  requesteeId      String
-  amount           Decimal       @db.Decimal(12,2)
-  note             String?
-  status           RequestStatus @default(PENDING)
-  fulfilledByTxnId String?       @unique
-  expiresAt        DateTime
-  createdAt        DateTime      @default(now())
+  id          String   @id @default(cuid())
+  requesterId String
+  requesteeId String
+  amount      Decimal  @db.Decimal(12, 2)
+  note        String?
+  status      String   @default("PENDING") // PENDING | FULFILLED | DECLINED | EXPIRED | CANCELLED
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  requester        User          @relation("Requester", fields: [requesterId], references: [id])
-  requestee        User          @relation("Requestee", fields: [requesteeId], references: [id])
-  fulfilledByTxn   Transaction?  @relation(fields: [fulfilledByTxnId], references: [id])
+  requester User @relation("RequestsMade", fields: [requesterId], references: [id])
+  requestee User @relation("RequestsReceived", fields: [requesteeId], references: [id])
+
+  @@index([requesterId])
+  @@index([requesteeId])
+  @@index([status])
+  @@map("money_requests")
 }
 
 model FundingSource {
-  id             String            @id @default(cuid())
-  userId         String
-  type           FundingSourceType
-  displayName    String
-  last4          String
-  isDefault      Boolean           @default(false)
-  isVerified     Boolean           @default(false)
+  id              String            @id @default(cuid())
+  userId          String
+  type            FundingSourceType
+  displayName     String
+  last4           String
+  isDefault       Boolean           @default(false)
+  isVerified      Boolean           @default(false)
   achBlockedUntil DateTime?
-  createdAt      DateTime          @default(now())
+  createdAt       DateTime          @default(now())
 
-  user           User              @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 model CryptoHolding {
-  id            String   @id @default(cuid())
-  userId        String
-  asset         String
-  quantity      Decimal  @db.Decimal(18,8)
-  avgCostBasis  Decimal  @db.Decimal(12,2)
-  currentValue  Decimal  @db.Decimal(12,2)
-  updatedAt     DateTime @updatedAt
+  id           String   @id @default(cuid())
+  userId       String
+  asset        String
+  quantity     Decimal  @db.Decimal(18, 8)
+  avgCostBasis Decimal  @db.Decimal(12, 2)
+  currentValue Decimal  @db.Decimal(12, 2)
+  updatedAt    DateTime @updatedAt
 
-  user          User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 model BlockedUser {
-  id          String   @id @default(cuid())
-  blockerId   String
-  blockedId   String
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
 
-  blocker     User     @relation("Blocker", fields: [blockerId], references: [id])
-  blocked     User     @relation("Blocked", fields: [blockedId], references: [id])
+  blocker User @relation("Blocker", fields: [blockerId], references: [id])
+  blocked User @relation("Blocked", fields: [blockedId], references: [id])
 
   @@unique([blockerId, blockedId])
 }
@@ -208,32 +203,32 @@ model Device {
   isTrusted    Boolean   @default(false)
   revokedAt    DateTime?
 
-  user         User      @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 model Notification {
-  id            String   @id @default(cuid())
-  userId        String
-  type          String
-  title         String
-  body          String
-  relatedTxnId  String?
-  isRead        Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  id           String   @id @default(cuid())
+  userId       String
+  type         String
+  title        String
+  body         String
+  relatedTxnId String?
+  isRead       Boolean  @default(false)
+  createdAt    DateTime @default(now())
 
-  user          User     @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
 }
 
 model Dispute {
-  id          String        @id @default(cuid())
-  reporterId  String
-  txnId       String
-  type        DisputeType
-  status      DisputeStatus @default(OPEN)
-  caseId      String?
-  resolution  String?
-  createdAt   DateTime      @default(now())
+  id         String        @id @default(cuid())
+  reporterId String
+  txnId      String
+  type       DisputeType
+  status     DisputeStatus @default(OPEN)
+  caseId     String?
+  resolution String?
+  createdAt  DateTime      @default(now())
 
-  reporter    User          @relation(fields: [reporterId], references: [id])
-  transaction Transaction   @relation(fields: [txnId], references: [id])
+  reporter    User        @relation(fields: [reporterId], references: [id])
+  transaction Transaction @relation(fields: [txnId], references: [id])
 }
