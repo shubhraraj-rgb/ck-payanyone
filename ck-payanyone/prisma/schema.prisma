@@ -227,6 +227,7 @@ model Dispute {
   txnId      String
   type       DisputeType
   status     DisputeStatus @default(OPEN)
+  reason     String?
   caseId     String?
   resolution String?
   createdAt  DateTime      @default(now())
