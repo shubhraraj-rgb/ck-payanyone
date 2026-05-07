@@ -6,7 +6,8 @@ import { getWeeklySentAmount } from '@/lib/db/balances'
 import { prisma } from '@/lib/prisma'
 import { PaymentSimulator } from '@/lib/payment-simulator'
 import { consumeAchOverride, ACH_R_CODE_MESSAGES } from '@/lib/ach-overrides'
-import { randomUUID } from 'crypto'
+import { randomUUID, randomBytes } from 'crypto'
+import { sendInviteSms } from '@/lib/sms'
 
 const WEEKLY_LIMIT_UNVERIFIED = 29999   // $299.99 in cents
 const WEEKLY_LIMIT_VERIFIED   = 499900  // $4,999.00 in cents
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
   }
 
   const weeklyLimit = sender?.kycTier === 'VERIFIED' ? WEEKLY_LIMIT_VERIFIED : WEEKLY_LIMIT_UNVERIFIED
-  const weeklySentCents = (await getWeeklySentAmount(userId)) * 100
+  const weeklySentCents = await getWeeklySentAmount(userId) * 100  // getWeeklySentAmount returns dollars, convert to cents
   if (weeklySentCents + amountCents > weeklyLimit) {
     // Fetch weeklyResetAt from balance to compute reset day
     const balanceRecord = await prisma.balance.findUnique({ where: { userId }, select: { weeklyResetAt: true } })
@@ -158,12 +159,15 @@ export async function POST(req: Request) {
         receiverId,
         inviteEmail,
         invitePhone,
-        amount: amountCents,
+        amount: amountDollars,
         note: note ?? null,
         status: initialStatus as any,
         type: isInvite ? 'INVITE' : 'SEND',
         initiatedAt: new Date(),
-        ...(isInvite ? { expiresAt: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000) } : {}),
+        ...(isInvite ? {
+          expiresAt: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000),
+          inviteToken: randomBytes(32).toString('hex'),
+        } : {}),
       },
       include: {
         sender: { select: { displayName: true, handle: true, email: true } },
@@ -171,6 +175,20 @@ export async function POST(req: Request) {
       },
     })
   })
+
+  // Fire SMS invite for phone-based off-network sends (non-blocking)
+  if (isInvite && invitePhone && transaction.inviteToken) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+    const claimLink = `${appUrl}/invite?token=${transaction.inviteToken}`
+    const senderName = transaction.sender?.displayName ?? transaction.sender?.handle ?? 'Someone'
+    sendInviteSms({
+      toPhone: invitePhone,
+      senderName,
+      amountDollars: amountDollars,
+      claimLink,
+      note: note ?? null,
+    }).catch(err => console.error('[SMS] Failed to send invite SMS:', err))
+  }
 
   // Fire background simulator (non-blocking) — only for direct sends with internal balance
   if (!isInvite && (fundingSource === 'CK_BALANCE' || fundingSource === 'CK_MONEY')) {

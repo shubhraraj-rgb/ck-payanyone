@@ -55,7 +55,7 @@ export default function ActivityPage() {
               otherPartyName={tx.senderId === session?.user?.id
                 ? (tx.receiver?.displayName ?? tx.inviteEmail ?? tx.invitePhone ?? 'Unknown')
                 : (tx.sender?.displayName ?? 'Unknown')}
-              amount={Number(tx.amount) / 100}
+              amount={Number(tx.amount)}
               note={tx.note}
               status={tx.status}
               direction={tx.senderId === session?.user?.id ? 'sent' : 'received'}

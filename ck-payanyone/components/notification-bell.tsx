@@ -1,28 +1,38 @@
 'use client'
-import { useQuery } from '@tanstack/react-query'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { BellIcon } from 'lucide-react'
 
 export function NotificationBell() {
-  const { data } = useQuery({
-    queryKey: ['notifications-count'],
-    queryFn: async () => {
-      const res = await fetch('/api/notifications')
-      return res.json() as Promise<{ unreadCount: number }>
-    },
-    refetchInterval: 30_000,
-  })
+  const [count, setCount] = useState(0)
 
-  const count = data?.unreadCount ?? 0
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const res = await fetch('/api/notifications')
+        if (res.ok) {
+          const data = await res.json()
+          setCount(data.unreadCount ?? 0)
+        }
+      } catch {}
+    }
+    fetchCount()
+    const id = setInterval(fetchCount, 30_000)
+    return () => clearInterval(id)
+  }, [])
 
   return (
-    <Link href="/notifications" aria-label={`Notifications${count > 0 ? `, ${count} unread` : ''}`} className="relative p-1">
-      <BellIcon className="w-6 h-6" style={{ color: 'var(--ck-navy)' }} />
+    <Link href="/notifications" aria-label={`Notifications${count > 0 ? `, ${count} unread` : ''}`} style={{ position: 'relative', padding: '4px', display: 'flex', alignItems: 'center' }}>
+      <BellIcon size={22} style={{ color: '#1A1A1A' }} />
       {count > 0 && (
-        <span
-          className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full text-white text-[10px] font-bold flex items-center justify-center px-1"
-          style={{ background: '#B00020' }}
-        >
+        <span style={{
+          position: 'absolute', top: '-2px', right: '-2px',
+          minWidth: '18px', height: '18px', borderRadius: '99px',
+          background: '#B00020', color: '#fff',
+          fontSize: '10px', fontWeight: 700,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          padding: '0 4px',
+        }}>
           {count > 99 ? '99+' : count}
         </span>
       )}

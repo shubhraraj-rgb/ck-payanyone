@@ -1,12 +1,11 @@
 export function CKLogo({ className }: { className?: string }) {
   return (
-    <div className={className}>
-      <span style={{ fontWeight: 700, color: '#1a1a2e', fontSize: '1.1rem', letterSpacing: '0.05em' }}>
-        INTUIT
+    <div className={className} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+      <span style={{ fontWeight: 500, color: '#6B6C72', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        Intuit
       </span>
-      <br />
-      <span style={{ fontWeight: 700, color: 'var(--ck-green-primary)', fontSize: '1.5rem' }}>
-        creditkarma
+      <span style={{ fontWeight: 800, color: '#1A7B3B', fontSize: '2rem', lineHeight: 1, letterSpacing: '-0.02em' }}>
+        Credit Karma
       </span>
     </div>
   )

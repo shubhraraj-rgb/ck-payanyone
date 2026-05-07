@@ -128,14 +128,59 @@ export async function createTransaction(input: CreateTransactionInput) {
   })
 }
 
+/**
+ * Returns transactions that require the user's active attention:
+ * - Received PENDING payments (user must accept or decline)
+ * - Sent PENDING/CREATED payments (user sent, waiting on receiver)
+ */
+export async function getPendingActions(userId: string) {
+  const [toAccept, waitingOn] = await Promise.all([
+    // Payments sent TO me that are pending my acceptance
+    prisma.transaction.findMany({
+      where: { receiverId: userId, status: 'PENDING' },
+      include: TX_INCLUDE,
+      orderBy: { initiatedAt: 'desc' },
+    }),
+    // Payments I sent that are still pending/created
+    prisma.transaction.findMany({
+      where: { senderId: userId, status: { in: ['PENDING', 'CREATED'] } },
+      include: TX_INCLUDE,
+      orderBy: { initiatedAt: 'desc' },
+    }),
+  ])
+  return { toAccept, waitingOn }
+}
+
 export async function cancelTransaction(txnId: string, senderId: string) {
-  return prisma.transaction.update({
-    where: {
-      id: txnId,
-      senderId,
-      status: { in: ['CREATED', 'PENDING'] },
-    },
-    data: { status: 'CANCELLED', cancelledAt: new Date() },
+  // Fetch the transaction first to know if we need to refund
+  const tx = await prisma.transaction.findFirst({
+    where: { id: txnId, senderId, status: { in: ['CREATED', 'PENDING'] } },
+  })
+  if (!tx) throw Object.assign(new Error('Transaction cannot be cancelled'), { code: 'P2025' })
+
+  const amountDollars = Number(tx.amount)
+
+  return prisma.$transaction(async (db) => {
+    // Refund sender balance for funding sources that were deducted upfront
+    // INVITE type: ckBalance was deducted
+    // SEND type with CK_BALANCE/CK_MONEY: balance was deducted
+    // SEND type with BANK: nothing was deducted (ACH hasn't pulled yet)
+    const needsRefund = tx.type === 'INVITE' ||
+      (tx.type === 'SEND' && tx.fundingSource === null) // null fundingSource = CK_BALANCE path in send route
+
+    if (needsRefund) {
+      // For INVITE: always refund ckBalance
+      // For SEND with no fundingSource stored: refund ckBalance (conservative)
+      await db.balance.update({
+        where: { userId: senderId },
+        data: { ckBalance: { increment: amountDollars } },
+      }).catch(() => {}) // best-effort — don't fail the cancel
+    }
+
+    return db.transaction.update({
+      where: { id: txnId },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    })
   })
 }
 

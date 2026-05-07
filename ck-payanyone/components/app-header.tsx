@@ -17,7 +17,8 @@ export function AppHeader({ title, showBack, right, rightAction }: AppHeaderProp
   return (
     <header style={{
       position: 'sticky', top: 0, zIndex: 40,
-      backgroundColor: 'var(--ck-navy)', color: '#fff',
+      backgroundColor: '#fff',
+      borderBottom: '1px solid #E8EDF0',
       padding: '14px 20px',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       minHeight: '56px',
@@ -25,11 +26,11 @@ export function AppHeader({ title, showBack, right, rightAction }: AppHeaderProp
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {showBack && (
           <button onClick={() => router.back()} style={{
-            background: 'none', border: 'none', color: '#fff',
+            background: 'none', border: 'none', color: '#1A1A1A',
             fontSize: '20px', cursor: 'pointer', padding: '0 4px',
           }}>←</button>
         )}
-        <h1 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>{title}</h1>
+        <h1 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: '#1A1A1A' }}>{title}</h1>
       </div>
       <div>{rightSlot}</div>
     </header>

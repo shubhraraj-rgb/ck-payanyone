@@ -2,11 +2,12 @@ import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { getUserById } from '@/lib/db/users'
 import { getBalance } from '@/lib/db/balances'
-import { getRecentTransactions } from '@/lib/db/transactions'
+import { getRecentTransactions, getPendingActions } from '@/lib/db/transactions'
 import { AppHeader } from '@/components/app-header'
 import { BalanceCard } from '@/components/balance-card'
 import { ActionRow } from '@/components/action-row'
 import { RecentActivityPreview } from '@/components/recent-activity-preview'
+import { PendingActionsBanner } from '@/components/pending-actions-banner'
 import { InlineBanner } from '@/components/inline-banner'
 import { ReKycBanner } from '@/components/rekyc-banner'
 import { HomeHandlePrompt } from '@/components/home-handle-prompt'
@@ -16,10 +17,11 @@ export default async function HomePage() {
   const session = await auth()
   if (!session?.user?.id) redirect('/login')
 
-  const [user, balance, recentTxns] = await Promise.all([
+  const [user, balance, recentTxns, pendingActions] = await Promise.all([
     getUserById(session.user.id),
     getBalance(session.user.id),
     getRecentTransactions(session.user.id, 5),
+    getPendingActions(session.user.id),
   ])
 
   if (!user || !balance) redirect('/login')
@@ -71,6 +73,21 @@ export default async function HomePage() {
       />
 
       <ActionRow />
+
+      <PendingActionsBanner
+        toAccept={pendingActions.toAccept.map(tx => ({
+          id: tx.id,
+          otherPartyName: tx.sender?.displayName ?? 'Unknown',
+          amount: Number(tx.amount),
+          note: tx.note,
+        }))}
+        waitingOn={pendingActions.waitingOn.map(tx => ({
+          id: tx.id,
+          otherPartyName: tx.receiver?.displayName ?? tx.inviteEmail ?? tx.invitePhone ?? 'Unknown',
+          amount: Number(tx.amount),
+          note: tx.note,
+        }))}
+      />
 
       <RecentActivityPreview transactions={txPreviews} />
 

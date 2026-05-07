@@ -29,32 +29,34 @@ export default function LandingPage() {
 
   return (
     <MobileShell>
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '48px 24px 32px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '768px', padding: '40px 24px 32px', boxSizing: 'border-box' }}>
+        {/* Logo — top */}
         <CKLogo />
 
+        {/* Messaging — vertically centered */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '16px' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1a1a2e', lineHeight: 1.2 }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#1a1a2e', lineHeight: 1.2, margin: 0 }}>
             {slides[current].headline}
           </h1>
-          <p style={{ fontSize: '1rem', color: 'var(--ck-muted)', lineHeight: 1.6 }}>
+          <p style={{ fontSize: '1rem', color: 'var(--ck-muted)', lineHeight: 1.6, margin: 0 }}>
             {slides[current].body}
           </p>
+          <div style={{ display: 'flex', justifyContent: 'flex-start', gap: '8px', marginTop: '8px' }}>
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrent(i)}
+                style={{
+                  width: '8px', height: '8px', borderRadius: '50%', border: 'none', cursor: 'pointer',
+                  backgroundColor: i === current ? 'var(--ck-green-primary)' : '#D1DEE9',
+                  padding: 0,
+                }}
+              />
+            ))}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '24px' }}>
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrent(i)}
-              style={{
-                width: '8px', height: '8px', borderRadius: '50%', border: 'none', cursor: 'pointer',
-                backgroundColor: i === current ? 'var(--ck-green-primary)' : '#D1DEE9',
-                padding: 0,
-              }}
-            />
-          ))}
-        </div>
-
+        {/* CTAs — bottom */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <button
             onClick={() => router.push('/signup')}

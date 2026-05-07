@@ -1,5 +1,5 @@
 'use client'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useEffect, useCallback } from 'react'
 import { NotificationItem } from '@/components/notification-item'
 import { AppHeader } from '@/components/app-header'
 
@@ -12,62 +12,61 @@ interface Notification {
 }
 
 export default function NotificationsPage() {
-  const qc = useQueryClient()
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: async () => {
-      const res = await fetch('/api/notifications')
-      return res.json() as Promise<{ notifications: Notification[]; unreadCount: number }>
-    },
-  })
+  const fetchNotifications = useCallback(() => {
+    fetch('/api/notifications')
+      .then(r => r.json())
+      .then(d => { setNotifications(d.notifications ?? []); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [])
 
-  const markRead = useMutation({
-    mutationFn: async (opts: { ids: string[] } | { all: true }) => {
-      await fetch('/api/notifications/read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(opts),
-      })
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] })
-      qc.invalidateQueries({ queryKey: ['notifications-count'] })
-    },
-  })
+  useEffect(() => { fetchNotifications() }, [fetchNotifications])
 
-  const unread = data?.notifications.filter((n) => !n.isRead) ?? []
+  async function markRead(opts: { ids: string[] } | { all: true }) {
+    await fetch('/api/notifications/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(opts),
+    })
+    fetchNotifications()
+  }
+
+  const unreadCount = notifications.filter(n => !n.isRead).length
 
   return (
-    <div className="mx-auto max-w-[430px] min-h-screen bg-white flex flex-col">
+    <div>
       <AppHeader
         title="Notifications"
         right={
-          unread.length > 0 ? (
+          unreadCount > 0 ? (
             <button
-              onClick={() => markRead.mutate({ all: true })}
-              className="text-sm font-medium"
-              style={{ color: '#fff' }}
+              onClick={() => markRead({ all: true })}
+              style={{ color: '#fff', fontSize: '0.8rem', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}
             >
               Mark all read
             </button>
           ) : undefined
         }
       />
-      {isLoading && (
-        <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">Loading…</div>
+
+      {loading && (
+        <div style={{ padding: '40px 16px', textAlign: 'center', color: 'var(--ck-muted)', fontSize: '0.875rem' }}>Loading…</div>
       )}
-      {!isLoading && !data?.notifications.length && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-2">
-          <p className="text-gray-500 text-sm">No notifications yet.</p>
+
+      {!loading && notifications.length === 0 && (
+        <div style={{ padding: '60px 16px', textAlign: 'center', color: 'var(--ck-muted)', fontSize: '0.875rem' }}>
+          No notifications yet.
         </div>
       )}
-      <div className="flex-1">
-        {data?.notifications.map((n) => (
+
+      <div>
+        {notifications.map(n => (
           <NotificationItem
             key={n.id}
             {...n}
-            onMarkRead={(id) => markRead.mutate({ ids: [id] })}
+            onMarkRead={(id) => markRead({ ids: [id] })}
           />
         ))}
       </div>
