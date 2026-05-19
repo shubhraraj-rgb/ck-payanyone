@@ -25,7 +25,7 @@ export async function getAllUsers(search?: string) {
 export async function updateUserAdmin(
   userId: string,
   data: {
-    kycTier?: string
+    kycTier?: 'UNVERIFIED' | 'VERIFIED'
     isRestricted?: boolean
     reKycRequiredAt?: Date | null
   },

@@ -39,36 +39,36 @@ function SourcePicker({
   onPickMySource: (src: MySource) => void
   onPickRequest: () => void
 }) {
-  const mySources: { value: MySource; label: string; emoji: string; sub: string; available: boolean }[] = [
+  const mySources = ([
     {
-      value: 'CK_BALANCE',
+      value: 'CK_BALANCE' as MySource,
       label: 'CK Balance',
       emoji: '💳',
       sub: fmt(balance.ckBalance),
-      available: true, // always visible; we'll warn at review if insufficient
+      available: true,
     },
     {
-      value: 'CK_MONEY',
+      value: 'CK_MONEY' as MySource,
       label: 'CK Money',
       emoji: '🏦',
       sub: balance.ckMoneyEnrolled ? fmt(balance.ckMoneyBalance) : 'Not enrolled',
       available: balance.ckMoneyEnrolled,
     },
     {
-      value: 'BANK',
+      value: 'BANK' as MySource,
       label: 'Linked Bank',
       emoji: '🏛️',
       sub: 'ACH · 1–3 days',
       available: balance.hasLinkedBank,
     },
     {
-      value: 'DEBIT_CARD',
+      value: 'DEBIT_CARD' as MySource,
       label: 'Linked Debit Card',
       emoji: '💳',
       sub: 'Instant',
       available: balance.hasLinkedCard ?? false,
     },
-  ].filter(s => s.available)
+  ] as const).filter(s => s.available)
 
   return (
     <div style={{ padding: '24px 16px' }}>
@@ -302,13 +302,13 @@ function MyDestinationPicker({
   onSelect: (dest: MyDestination) => void
   onBack: () => void
 }) {
-  const destinations: { value: MyDestination; label: string; emoji: string; sub: string; available: boolean }[] = [
-    { value: 'CK_BALANCE', label: 'CK Balance', emoji: '💳', sub: `Current: ${fmt(balance.ckBalance)}`, available: true },
-    { value: 'CK_MONEY', label: 'CK Money', emoji: '🏦', sub: balance.ckMoneyEnrolled ? `Current: ${fmt(balance.ckMoneyBalance)}` : 'Not enrolled', available: balance.ckMoneyEnrolled },
-    { value: 'CK_INVEST', label: 'CK Invest', emoji: '📈', sub: balance.ckInvestEnrolled ? `Current: ${fmt(balance.ckInvestFiatBalance ?? 0)}` : 'Not enrolled', available: balance.ckInvestEnrolled ?? false },
-    { value: 'LINKED_BANK', label: 'Linked Bank Account', emoji: '🏛️', sub: 'ACH · 1–3 days', available: balance.hasLinkedBank },
-    { value: 'LINKED_CARD', label: 'Linked Debit Card', emoji: '💳', sub: 'Instant', available: balance.hasLinkedCard ?? false },
-  ].filter(d => d.available)
+  const destinations = ([
+    { value: 'CK_BALANCE' as MyDestination, label: 'CK Balance', emoji: '💳', sub: `Current: ${fmt(balance.ckBalance)}`, available: true },
+    { value: 'CK_MONEY' as MyDestination, label: 'CK Money', emoji: '🏦', sub: balance.ckMoneyEnrolled ? `Current: ${fmt(balance.ckMoneyBalance)}` : 'Not enrolled', available: balance.ckMoneyEnrolled },
+    { value: 'CK_INVEST' as MyDestination, label: 'CK Invest', emoji: '📈', sub: balance.ckInvestEnrolled ? `Current: ${fmt(balance.ckInvestFiatBalance ?? 0)}` : 'Not enrolled', available: balance.ckInvestEnrolled ?? false },
+    { value: 'LINKED_BANK' as MyDestination, label: 'Linked Bank Account', emoji: '🏛️', sub: 'ACH · 1–3 days', available: balance.hasLinkedBank },
+    { value: 'LINKED_CARD' as MyDestination, label: 'Linked Debit Card', emoji: '💳', sub: 'Instant', available: balance.hasLinkedCard ?? false },
+  ]).filter(d => d.available)
 
   return (
     <div style={{ padding: '20px 16px' }}>
