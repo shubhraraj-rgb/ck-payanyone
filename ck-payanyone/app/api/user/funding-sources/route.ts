@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { z } from 'zod'
 import { getFundingSources, addFundingSource, removeFundingSource } from '@/lib/db/funding-sources'
-import { FundingSourceType } from '@prisma/client'
 
 const addSchema = z.discriminatedUnion('type', [
   z.object({
@@ -41,7 +40,7 @@ export async function POST(req: Request) {
     : parsed.data.cardNumber.slice(-4)
 
   const source = await addFundingSource(session.user.id, {
-    type: parsed.data.type as FundingSourceType,
+    type: parsed.data.type as 'BANK' | 'DEBIT_CARD',
     displayName: parsed.data.displayName,
     last4,
   })

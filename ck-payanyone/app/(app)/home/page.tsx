@@ -11,7 +11,6 @@ import { PendingActionsBanner } from '@/components/pending-actions-banner'
 import { InlineBanner } from '@/components/inline-banner'
 import { ReKycBanner } from '@/components/rekyc-banner'
 import { HomeHandlePrompt } from '@/components/home-handle-prompt'
-import { TransactionStatus } from '@prisma/client'
 
 export default async function HomePage() {
   const session = await auth()
@@ -36,7 +35,7 @@ export default async function HomePage() {
       : (tx.sender?.displayName ?? 'Unknown'),
     amount: Number(tx.amount),
     note: tx.note,
-    status: tx.status as TransactionStatus,
+    status: tx.status as 'CREATED' | 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REVERSED' | 'CANCELLED' | 'EXPIRED',
     direction: (tx.senderId === user.id ? 'sent' : 'received') as 'sent' | 'received',
     initiatedAt: tx.initiatedAt.toISOString(),
   }))
